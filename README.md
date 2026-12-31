@@ -28,17 +28,26 @@ Open **Swarm** in the thread panel or ask the agent to use Swarm. For example:
 
 ![Optional assignment review across two machines](screenshots/placement.png)
 
-Select a node to filter the activity log, expand a worker to read its report, or open its child thread. Peer messages, messages involving the lead, handoffs, board posts, board reads and advisor notes are counted separately. **Stop swarm** requests cancellation; it does not undo edits.
+Select a node to filter the activity log, expand a worker to read its report, or open its child thread. Goals, assignments, reports and activity use BB’s chat Markdown, including tables, code and links. The log uses the longer saved task or report when available. Peer messages, messages involving the lead, handoffs, board posts, board reads and advisor notes are counted separately. **Stop swarm** requests cancellation; it does not undo edits.
 
-![Worker report and filtered messages](screenshots/activity.png)
+![Filtered activity with Markdown reports and a verification table](screenshots/activity.png)
+
+In a BB worker thread, **Swarm** shows only the run that worker joined. The panel updates automatically while the run is active and shows the final report while the run remains in the coordinator’s history. **This thread** marks the worker. Use **Open Lead** for team controls and the coordinator’s history, including native OMP runs when using ACP.
+
+![Team dashboard in a worker thread with the Open Lead button](screenshots/member.png)
 
 ## Oh My Pi (OMP)
 
-The same repository is a native OMP plugin. BB is not required. Install on each machine that will run OMP, then start a new OMP session. Use OMP with the native `task` tool enabled and a configured model. The development version is OMP 19.8.11.
+Use OMP with a configured model and the native `task` tool enabled. BB is not required. On each OMP machine, add the author's marketplace and install Swarm. Start a new OMP session after installation. Tested with OMP 19.8.11.
 
 ```sh
-omp plugin install 'github:Ti-webdev/bb-plugin-swarm#v0.2.3'
+omp plugin marketplace add Ti-webdev/bb-plugin-swarm
+omp plugin install swarm@ti-webdev
 ```
+
+To update a marketplace installation, run `omp plugin marketplace update ti-webdev` followed by `omp plugin upgrade swarm@ti-webdev`.
+
+If you installed directly from GitHub, use the tagged package instead: `omp plugin install 'github:Ti-webdev/bb-plugin-swarm#v0.3.0'`. Do not install the same extension from both sources in one profile.
 
 ```text
 /swarm parallel +board +verify Trace duplicate checkout requests without editing files

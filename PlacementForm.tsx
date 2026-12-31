@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import type {PluginPendingInteractionProps} from '@get-bb/plugin-sdk';
-import {experimental_PermissionModePicker as PermissionPicker,experimental_ProviderModelPicker as ModelPicker,useRpc} from '@get-bb/plugin-sdk/app';
+import {experimental_PermissionModePicker as PermissionPicker,experimental_ProviderModelPicker as ModelPicker,Markdown,useRpc} from '@get-bb/plugin-sdk/app';
 import {Button} from './components/ui/button';
 import {distribute,permissions,review,type Catalog,type Placement,type Target} from './placement';
 import type {rpcContract} from './server';
@@ -77,7 +77,7 @@ export function PlacementForm({interaction,submit,cancel}:PluginPendingInteracti
   return <section aria-label="Review swarm assignments" className="flex max-h-[72dvh] min-h-0 min-w-0 flex-col gap-2 p-2 text-sm [overflow-wrap:anywhere]">
     <header><strong>Review {count} workers</strong> · {plan.strategy}{plan.board&&plan.strategy!=='board'?' + board':''}</header>
     <div key={checked?'confirm':'choose'} tabIndex={0} aria-label="Assignments and consequences" className="grid min-h-0 min-w-0 gap-3 overflow-y-auto pr-1">
-      <p className="text-xs text-muted-foreground">{plan.goal}</p>
+      <Markdown content={plan.goal} className="@container min-w-0"/>
       {!catalog&&!error&&<p role="status">Loading available machines…</p>}
       {choice&&catalog&&<>
         {!checked&&<fieldset disabled={busy} className="grid min-w-0 gap-2">
@@ -91,7 +91,7 @@ export function PlacementForm({interaction,submit,cancel}:PluginPendingInteracti
           {catalog.warnings.map(w=><p key={w} className="text-xs">{w}</p>)}
           {choice.targets.map((t,i)=><fieldset key={i} className="grid min-w-0 gap-2 rounded-md border p-2">
             <legend className="px-1 text-xs font-medium">{choice.mode==='auto'?`Destination ${i+1}`:plan.workers[i].name}</legend>
-            {choice.mode==='manual'&&<p className="text-xs">{plan.workers[i].task}</p>}
+            {choice.mode==='manual'&&<Markdown content={plan.workers[i].task} className="@container min-w-0"/>}
             <Destination places={catalog.places} value={t} permission={choice.permission} onChange={patch=>{
               setChoice(current=>{
                 const row=current?.targets[i];
@@ -116,7 +116,7 @@ export function PlacementForm({interaction,submit,cancel}:PluginPendingInteracti
             <strong>{plan.workers[i].stage} · {plan.workers[i].name} → {t.hostName}</strong> · {labels[t.kind]}
             <p>{t.providerId} / {t.model} · {t.reasoningLevel}{t.serviceTier&&t.serviceTier!=='default'?` · ${t.serviceTier}`:''} · {t.access??choice.permission}</p>
             <p className="text-muted-foreground">{t.kind==='worktree'?'Default base in ':''}{t.path}</p>
-            <details><summary className="cursor-pointer">Assignment</summary>{plan.workers[i].task}</details>
+            <details><summary className="cursor-pointer">Assignment</summary><Markdown content={plan.workers[i].task} className="@container mt-1 min-w-0"/></details>
           </div>)}
           <div className="grid gap-1.5 rounded-md bg-muted p-2">
             {accessLevels.map(p=><p key={p}>{accessHelp[p]}</p>)}

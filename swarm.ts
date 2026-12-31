@@ -46,6 +46,17 @@ export const consumed = (run: Run) => run.workers.reduce((sum,w) => sum + (w.tok
 export const short = (text: string, limit = 1400) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
 export const oneLine = (text: string, length: number) => short(text.replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim(), length);
 
+// Activity stores compact excerpts. Render the longer saved Markdown only when it matches this event.
+export function activityText(event: Activity, workers: readonly Worker[]) {
+  if (!event.text.endsWith('…')) return event.text;
+  let full: string | undefined;
+  if (event.kind === 'assign') full = workers.find(w => w.name === event.to)?.task;
+  else if (event.kind === 'result' || event.kind === 'handoff' || event.kind === 'error') {
+    full = workers.find(w => w.name === event.from)?.result;
+  }
+  return full && short(full) === event.text ? full : event.text;
+}
+
 export function createRun(input: Plan, source: Run['source']): Run {
   const {goal,workers,strategy,board,verify,tokenBudget} = plan.parse(input);
   const names = new Set(['lead','judge','verify','board','main','all','advisor','advisors','peers','user']);

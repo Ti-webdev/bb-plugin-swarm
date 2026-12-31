@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-swarm",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "type": "module",
   "repository": "github:Ti-webdev/bb-plugin-swarm",
   "license": "MIT",
@@ -33,7 +33,7 @@
   },
   "bb": {
     "name": "Swarm",
-    "description": "Split work across 2–6 agents, follow their messages and handoffs in one thread, and send the results to an independent reviewer.",
+    "description": "Split work across 2–6 agents, follow handoffs from any team thread and read Markdown reports with tables, code and links.",
     "branding": {
       "icon": "Workflow"
     },
@@ -48,6 +48,7 @@
       "./screenshots/launch.png",
       "./screenshots/placement.png",
       "./screenshots/activity.png",
+      "./screenshots/member.png",
       "./screenshots/terminal.png"
     ]
   },

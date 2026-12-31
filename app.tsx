@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
-import {definePluginApp, experimental_useThread, useBbNavigate, useRealtime, useRealtimeConnectionState, useRpc, useSdk} from '@get-bb/plugin-sdk/app';
-import type {rpcContract} from './server';
+import {definePluginApp, experimental_useThread, Markdown, useBbNavigate, useRealtime, useRealtimeConnectionState, useRpc, useSdk} from '@get-bb/plugin-sdk/app';
+import type {PanelData,rpcContract} from './server';
 import {PlacementForm} from './PlacementForm';
 import {distribute,PlacementError,type Target} from './placement';
 import {Button} from './components/ui/button';
 import {Input} from './components/ui/input';
-import {coordinator,isLive,lead,modes,oneLine,stats,type Run,type Activity} from './swarm';
+import {activityText,coordinator,isLive,lead,modes,oneLine,stats,type Run,type Activity} from './swarm';
 
 const strategyHelp={
   auto:'Lead chooses the smallest useful team, or works alone for tightly coupled tasks.',
@@ -108,7 +108,7 @@ function MapView({run,focus,select}:{run:Run;focus:string;select:(name:string)=>
   </div>;
 }
 
-function Dashboard({run}:{run:Run}) {
+function Dashboard({run,member}:{run:Run;member?:string}) {
   const navigate=useBbNavigate();
   const [focus,setFocus]=useState('');
   const [filter,setFilter]=useState('all');
@@ -130,8 +130,8 @@ function Dashboard({run}:{run:Run}) {
       <strong className="text-foreground">{run.source}</strong>{run.strategy}{run.board&&run.strategy!=='board'?' + board':''}{run.verify&&run.strategy!=='debate'?' + check':''}
       <span className="ml-auto tabular-nums">{clock(run.start)} · {Math.round(((run.end??Date.now())-run.start)/1000)}s</span>
     </div>
-    <h3 className="font-medium [overflow-wrap:anywhere]">{run.goal}</h3>
-    {run.stop&&<p className="rounded-md border p-2 text-xs text-destructive-text">{run.stop}</p>}
+    <Markdown content={run.goal} className="@container min-w-0 [overflow-wrap:anywhere]"/>
+    {run.stop&&<Markdown content={run.stop} className="@container min-w-0 rounded-md border p-2 text-destructive-text [overflow-wrap:anywhere]"/>}
     <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border bg-border">{metrics.map(([label,value])=><div className="bg-card p-2" key={label}><div className="text-base font-medium tabular-nums">{value}</div><div className="text-xs text-muted-foreground">{label}</div></div>)}</div>
     <MapView run={run} focus={focus} select={pick}/>
     {s.routes.length>0&&<div className="flex flex-wrap gap-1.5">{s.routes.map(r=><span key={`${r.from}:${r.to}`} className="rounded bg-muted px-2 py-1 text-xs tabular-nums">{r.from} → {r.to} · {r.count}</span>)}</div>}
@@ -142,15 +142,17 @@ function Dashboard({run}:{run:Run}) {
     {run.placement&&<p className="text-xs text-muted-foreground">Placement · {run.placement.mode}{!targets.length?' · Incomplete saved assignments':!hasOMP?' · No OMP advisors on these providers':''}</p>}
     <div className="min-w-0 divide-y rounded-md border [overflow-wrap:anywhere]">{s.workers.map((w,i)=><details key={w.name} className="p-2 text-xs">
       <summary className="cursor-pointer"><span className="ml-1 font-medium">{w.stage} · {w.name}</span> <span style={{color:colors[w.state]}}>{w.state}</span><span className="float-right tabular-nums">↑{w.sent} ↓{w.received}</span>
+        {w.name===member&&<span className="ml-2 rounded bg-muted px-1.5 py-0.5">This thread</span>}
         {w.actual?<span className="mt-1 block text-muted-foreground">{w.actual.hostName??w.actual.hostId??'Machine unverified'} · {w.actual.providerId} / {w.model??'model unverified'}</span>
           :targets[i]&&<span className="mt-1 block text-muted-foreground">Planned: {targets[i].hostName} · {targets[i].providerId} / {targets[i].model}</span>}
       </summary>
-      <div className="mt-2 grid gap-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+      <div className="mt-2 grid min-w-0 gap-2 [overflow-wrap:anywhere]">
         {w.actual&&<p>{[w.actual.path,w.actual.reasoningLevel,w.actual.serviceTier,w.actual.permission&&`Requested access: ${w.actual.permission}`].filter(Boolean).join(' · ')}</p>}
-        <p>{w.task}</p><p className="text-muted-foreground">{[w.model,w.tokens!==undefined?`${w.tokens} tokens`:null,w.tools!==undefined?`${w.tools} tools`:null,w.advised?'Advisor active':null,w.start?`${Math.round(((w.end??Date.now())-w.start)/1000)}s`:null].filter(Boolean).join(' · ')}</p>
-        {w.result&&<p className="border-l-2 pl-2">{w.result}</p>}
+        <Markdown content={w.task} className="@container min-w-0"/>
+        <p className="text-muted-foreground">{[w.model,w.tokens!==undefined?`${w.tokens} tokens`:null,w.tools!==undefined?`${w.tools} tools`:null,w.advised?'Advisor active':null,w.start?`${Math.round(((w.end??Date.now())-w.start)/1000)}s`:null].filter(Boolean).join(' · ')}</p>
+        {w.result&&<Markdown content={w.result} className="@container min-w-0 border-l-2 pl-2"/>}
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>pick(w.name)}>Filter activity</Button>
-          {w.id&&(run.source==='BB'?<Button size="sm" variant="secondary" onClick={()=>navigate.toThread(w.id!)}>Open thread</Button>:<code>agent://{w.id}</code>)}
+          {w.id&&w.name!==member&&(run.source==='BB'?<Button size="sm" variant="secondary" onClick={()=>navigate.toThread(w.id!)}>Open thread</Button>:<code>agent://{w.id}</code>)}
         </div>
       </div>
     </details>)}</div>
@@ -158,9 +160,10 @@ function Dashboard({run}:{run:Run}) {
       {focus&&<Button size="sm" variant="outline" onClick={()=>pick(focus)}>{focus} ×</Button>}
       <select aria-label="Activity type" className="ml-auto rounded border bg-background p-1.5" value={filter} onChange={e=>setFilter(e.target.value)}>{['all','message','board','handoff','advice','result','error'].map(f=><option key={f}>{f}</option>)}</select>
     </div>
-    <ol className="grid gap-2 text-xs">{events.map((e:Activity,i)=><li key={`${e.at}-${i}`} className="border-l-2 pl-2 [overflow-wrap:anywhere]" style={{borderColor:e.kind==='advice'?'var(--warning-text)':undefined}}>
+    <ol className="grid min-w-0 gap-3 text-xs">{events.map((e:Activity,i)=><li key={`${e.at}-${events.length-i}`} className="min-w-0 border-l-2 pl-2 [overflow-wrap:anywhere]" style={{borderColor:e.kind==='advice'?'var(--warning-text)':undefined}}>
       <div className="flex flex-wrap gap-x-2"><strong>{e.from} → {e.to}</strong><span>{e.queue?'queued':e.severity??e.kind}</span><time className="ml-auto tabular-nums text-muted-foreground">{clock(e.at)}</time></div>
-      <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{e.kind==='read'?`Read through post #${e.text}`:e.text}</p>
+      {e.kind==='read'?<p className="mt-1 text-muted-foreground">Read through post #{e.text}</p>
+        :<Markdown content={activityText(e,run.workers)} className="@container mt-1 min-w-0"/>}
     </li>)}</ol>
     {!events.length&&<p className="text-xs text-muted-foreground">No matching activity.</p>}
   </section>;
@@ -170,7 +173,9 @@ function Panel({threadId}:{threadId:string}) {
   const rpc=useRpc<typeof rpcContract>();
   const connection=useRealtimeConnectionState();
   const {thread}=experimental_useThread(threadId);
-  const [data,setData]=useState<{runs:Run[];canStart:boolean;reviewing:boolean;warning?:string}>();
+  const navigate=useBbNavigate();
+  const [data,setData]=useState<PanelData>();
+  const member=data?.member;
   const [chosen,setChosen]=useState('');
   const [error,setError]=useState('');
   const [confirm,setConfirm]=useState('');
@@ -179,8 +184,9 @@ function Panel({threadId}:{threadId:string}) {
     const n=++seq.current;
     rpc.call('view',{threadId}).then(v=>{if (seq.current===n) {setData(v);setError('');}},err=>{if(seq.current===n)setError(String(err));});
   },[rpc,threadId]);
-  useEffect(()=>{refresh();return ()=>{seq.current++;};},[connection,refresh,thread?.status]);
-  useRealtime('changed',id=>{if(id===threadId) refresh();});
+  useEffect(()=>{refresh();return ()=>{seq.current++;};},[connection,refresh,thread?.status,thread?.parentThreadId]);
+  const root=member?.root??(thread?.originPluginId==='swarm'?thread.parentThreadId:null);
+  useRealtime('changed',id=>{if(id===threadId || (id===root&&!data?.runs[0]?.end)) refresh();});
   const live=data?.runs.some(r=>!r.end);
   useEffect(()=>{
     if (!live && !(thread?.providerId==='acp-omp'&&thread.status==='active')) return;
@@ -195,7 +201,11 @@ function Panel({threadId}:{threadId:string}) {
     </div>
     {(error||data?.warning)&&<p role="alert" className="text-xs text-destructive-text">{error||data?.warning}</p>}
     {!data&&!error&&<p>Loading team…</p>}
-    {run&&!run.end&&(run.source==='BB'?<div className="flex items-center gap-2 text-xs">
+    {member&&<div className="flex flex-wrap items-center gap-2 text-xs">
+      <span>Member · <strong>{member.name}</strong></span>
+      <Button className="ml-auto" size="sm" variant="outline" onClick={()=>navigate.toThread(member.root)}>Open Lead</Button>
+    </div>}
+    {run&&!run.end&&!member&&(run.source==='BB'?<div className="flex items-center gap-2 text-xs">
       <span>{run.workers.filter(isLive).length} active</span>
       <Button className="ml-auto" size="sm" variant={confirm===run.id?'destructive':'outline'} onClick={async()=>{
         if(confirm!==run.id) return setConfirm(run.id);
@@ -204,7 +214,7 @@ function Panel({threadId}:{threadId:string}) {
       {confirm&&<Button size="sm" variant="ghost" onClick={()=>setConfirm('')}>Cancel</Button>}
     </div>:<p className="text-xs text-muted-foreground">Control this native run with /swarm status or /swarm stop in OMP.</p>)}
     {data?.canStart&&(run?<details><summary className="mb-2 cursor-pointer font-medium">New swarm</summary><Launch threadId={threadId} onStart={()=>setChosen('')}/></details>:<Launch threadId={threadId} onStart={refresh}/>)}
-    {run&&<Dashboard key={run.id} run={run}/>}
+    {run&&<Dashboard key={run.id} run={run} member={member?.name}/>}
     {data?.reviewing&&<p role="status">Review assignments in the thread composer. No workers have started.</p>}
     {data&&!run&&!data.canStart&&!data.reviewing&&!data.warning&&<p className="text-muted-foreground">Start a team in a coordinator thread with a workspace.</p>}
   </div>;

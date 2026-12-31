@@ -6,8 +6,13 @@ import { adviceRule, advance, assigned, assignment, boardAction, checkPeer, crea
 
 const request=z.strictObject({threadId:z.string().min(1).max(200)});
 const notes=z.object({byMessage:z.record(z.string(),z.array(z.object({advisor:z.string(),time:z.number(),text:z.string(),severity:z.string()})))});
+const panelData=z.object({
+  runs:z.array(runSchema),canStart:z.boolean(),reviewing:z.boolean(),warning:z.string().optional(),
+  member:z.object({root:request.shape.threadId,name}).optional(),
+});
+export type PanelData=z.infer<typeof panelData>;
 export const rpcContract=defineRpcContract({
-  view:{input:request,output:z.object({runs:z.array(runSchema),canStart:z.boolean(),reviewing:z.boolean(),warning:z.string().optional()})},
+  view:{input:request,output:panelData},
   destinations:{input:request,output:catalog},
   preflight:{input:request.extend({choice:placement,count:z.int().min(2).max(7)}),output:z.boolean()},
   stop:{input:request.extend({id:z.uuid()}),output:z.boolean()},
@@ -383,6 +388,18 @@ export default function plugin(bb:BbPluginApi) {
     },
     async view({threadId},{experimental_signal:signal}) {
       const thread=await threads.get({threadId,signal});
+      if (thread.originPluginId===bb.pluginId) {
+        // Finished workers leave owners. Only their own run in the current parent's history belongs here.
+        const root=thread.parentThreadId;
+        if (root && !thread.deletedAt) {
+          for (const row of history.all(root)) {
+            const run=runSchema.parse(JSON.parse(row.data));
+            const worker=run.workers.find(w=>w.id===threadId);
+            if (worker) return {runs:[run],member:{root,name:worker.name},canStart:false,reviewing:false};
+          }
+        }
+        return {runs:[],canStart:false,reviewing:false,warning:'No matching run in the coordinator’s saved history. Swarm keeps the last eight runs.'};
+      }
       const runs=history.all(threadId).map(row=>runSchema.parse(JSON.parse(row.data)));
       let warning:string|undefined;
       if (thread.providerId==='acp-omp' && thread.environmentId) {
@@ -403,7 +420,7 @@ export default function plugin(bb:BbPluginApi) {
       const waiting=reviewing.has(threadId);
       if (!thread.canSpawnChild) warning='BB’s thread depth limit is reached. Start from a parent thread.';
       else if (!thread.environmentId) warning='BB Swarm needs a coordinator with a workspace. Server-only threads cannot place workers.';
-      return {runs:runs.sort((a,b)=>b.start-a.start),reviewing:waiting,canStart:!!thread.environmentId && thread.canSpawnChild && !thread.archivedAt && thread.originPluginId!==bb.pluginId && !waiting && !runs.some(r=>!r.end),...(warning?{warning}:{})};
+      return {runs:runs.sort((a,b)=>b.start-a.start),reviewing:waiting,canStart:!!thread.environmentId && thread.canSpawnChild && !thread.archivedAt && !waiting && !runs.some(r=>!r.end),...(warning?{warning}:{})};
     },
   });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFakePluginHost, makeThreadResponse, makePluginAgentConfigurationContext, makeQueueEntry } from '@get-bb/plugin-sdk/testing';
-import { advance, assigned, assignment, boardAction, checkPeer, createRun, note, settle, stats, runSchema, type Plan } from './swarm';
+import { activityText, advance, assigned, assignment, boardAction, checkPeer, createRun, note, settle, stats, runSchema, type Plan } from './swarm';
 import {z} from 'zod';
 import plugin from './server';
 import {catalog,distribute,placement,type Target} from './placement';
@@ -25,6 +25,23 @@ const inventory={
 };
 
 const plan:Plan={goal:'Verify two independent sources',strategy:'parallel',workers:[{name:'Cache',task:'Inspect policy'},{name:'Client',task:'Test requests'}]};
+
+test('activity restores saved Markdown across excerpt boundaries without rewriting other events',()=>{
+  const details='| Check | Result |\n|---|---|\n'+'| `policy` | **pass** |\n'.repeat(60);
+  const task='Inspect the following checks:\n\n'+details.trimEnd();
+  const result=details+'\n[Evidence](tests/cache.ts)';
+  const run=createRun({...plan,strategy:'handoff',workers:[{...plan.workers[0],task},plan.workers[1]]},'BB');
+  const [a,b]=run.workers;
+  assigned(run,a,'one');
+  settle(run,a,'completed',result);
+  assigned(run,b,'two');
+  const saved=runSchema.parse(JSON.parse(JSON.stringify(run)));
+  assert.deepEqual(saved.events.map(e=>activityText(e,saved.workers)),[task,result,b.task,result]);
+  const other={...saved.events[1],text:'Earlier report…'};
+  assert.equal(activityText(other,saved.workers),other.text);
+  const message={...saved.events[1],kind:'message' as const};
+  assert.equal(activityText(message,saved.workers),message.text);
+});
 
 test('independent positions, no leaked board, judge sees both reports but no private advice',()=>{
   const run=createRun({...plan,strategy:'debate',verify:true},'OMP');
@@ -126,7 +143,12 @@ test('BB: parallel workers, scoped delivery, cancelled queues, advisor dedup, jo
   assert.match(String(await call('board',{},'Client')),/expires in 5m/);
   await call('message',{to:'Client',text:'Check TTL'},'Cache');
   await call('message',{to:'Client',text:'Check retries'},'Cache');
-  const before=stats(await view());
+  const running=await view();
+  assert.deepEqual(await h.callRpc('view',{threadId:'Cache'}),{
+    runs:[running],member:{root:'root',name:'Cache'},canStart:false,reviewing:false,
+  });
+  assert.equal(await h.callRpc('stop',{threadId:'Cache',id:running.id}),false);
+  const before=stats(running);
   assert.deepEqual([before.messages,before.peer,before.queued,before.posts,before.reads],[1,1,1,1,1]);
   await h.emitThreadEvent('message.cancelled',{entry:makeQueueEntry({threadId:'Client',id:'queue-id',originPluginId:'swarm'})});
   assert.equal(stats(await view()).queued,0);
@@ -143,6 +165,31 @@ test('BB: parallel workers, scoped delivery, cancelled queues, advisor dedup, jo
   await h.emitThreadEvent('thread.idle',{thread:children.get('Verify')!,lastAssistantText:'late success'});
   assert.equal((await view()).workers[2].state,'cancelled');
   assert.equal(await h.callRpc('stop',{threadId:'root',id:joined.id}),false);
+});
+
+test('a finished member sees only its own run, never a newer team or an unrelated parent',async t=>{
+  const {bb,harness}=createFakePluginHost({pluginId:'swarm',agentSkillIds:['swarm'],sdk:{
+    threads:{get:async({threadId})=>makeThreadResponse({id:threadId,originPluginId:'swarm',parentThreadId:threadId==='moved'?'elsewhere':'root',canSpawnChild:false})},
+  }});
+  t.after(()=>harness.lifecycle.dispose());
+  plugin(bb);
+  const store=bb.storage.database().prepare('INSERT INTO runs VALUES (?,?,?,0,?)');
+  const original=createRun(plan,'BB');
+  for (const [i,id] of ['member','moved'].entries()) {
+    assigned(original,original.workers[i],id);
+    settle(original,original.workers[i],'completed','Ready');
+  }
+  store.run(original.id,'root',original.start,JSON.stringify(original));
+  const newer=createRun({...plan,goal:'Unrelated work'},'BB');
+  store.run(newer.id,'root',original.start+1,JSON.stringify(newer));
+  const h=harness.behavior;
+  assert.deepEqual(await h.callRpc('view',{threadId:'member'}),{
+    runs:[original],member:{root:'root',name:'Cache'},canStart:false,reviewing:false,
+  });
+  for (const threadId of ['moved','unlisted']) {
+    const panel=z.object({runs:z.array(runSchema),canStart:z.boolean()}).parse(await h.callRpc('view',{threadId}));
+    assert.deepEqual(panel,{runs:[],canStart:false});
+  }
 });
 
 test('two concurrent BB swarms inherit their own thread settings without prompts or remote discovery',async t=>{
