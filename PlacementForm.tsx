@@ -113,7 +113,7 @@ export function PlacementForm({interaction,submit,cancel}:PluginPendingInteracti
           <strong>{checked?'Ready to launch':'Assignment preview'} · {choice.mode}</strong>
           {checked&&<p>Review permissions and costs before starting. BB may adjust reasoning or speed to provider settings.</p>}
           {assigned.map((t,i)=><div key={i} className="min-w-0 border-l-2 pl-2">
-            <strong>{plan.workers[i].stage} · {plan.workers[i].name} → {t.hostName}</strong> · {labels[t.kind]}
+            <strong>{plan.workers[i].stage} · {plan.workers[i].name} → {t.hostName}</strong> · {labels[t.kind]}{plan.workers[i].role&&` · ${plan.workers[i].role}`}
             <p>{t.providerId} / {t.model} · {t.reasoningLevel}{t.serviceTier&&t.serviceTier!=='default'?` · ${t.serviceTier}`:''} · {t.access??choice.permission}</p>
             <p className="text-muted-foreground">{t.kind==='worktree'?'Default base in ':''}{t.path}</p>
             <details><summary className="cursor-pointer">Assignment</summary><Markdown content={plan.workers[i].task} className="@container mt-1 min-w-0"/></details>

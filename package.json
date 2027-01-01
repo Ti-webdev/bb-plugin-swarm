@@ -1,10 +1,10 @@
 {
   "name": "bb-plugin-swarm",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "repository": "github:Ti-webdev/bb-plugin-swarm",
   "license": "MIT",
-  "description": "Coordinate agent teams in BB and Oh My Pi. Track messages, shared findings and handoffs between stages.",
+  "description": "Coordinate agent teams in BB and Oh My Pi. Assign models by role, retry failed work and track handoffs.",
   "keywords": [
     "bb-plugin",
     "omp-plugin",
@@ -18,11 +18,11 @@
   "scripts": {
     "build": "bb plugin build",
     "check": "tsc --noEmit",
-    "test": "tsx --test swarm.test.ts"
+    "test": "tsx --test swarm.test.ts omp.test.ts quota.test.ts"
   },
   "omp": {
     "name": "Swarm",
-    "description": "Run local task teams with /swarm and inspect messages, handoffs and token usage in the terminal.",
+    "description": "Run local teams with /swarm. Apply model profiles, retry failed tasks and inspect attempts, handoffs and token usage.",
     "extensions": [
       "./omp.ts"
     ]
@@ -33,11 +33,12 @@
   },
   "bb": {
     "name": "Swarm",
-    "description": "Split work across 2–6 agents, follow handoffs from any team thread and read Markdown reports with tables, code and links.",
+    "description": "Split work across 2–6 agents, assign models by role and retry a failed task without restarting the team.",
     "branding": {
       "icon": "Workflow"
     },
     "server": "./server.ts",
+    "host": "./host.ts",
     "app": "./app.tsx"
   },
   "bbMarketplace": {
@@ -46,9 +47,9 @@
     "screenshots": [
       "./screenshots/overview.png",
       "./screenshots/launch.png",
+      "./screenshots/settings.png",
       "./screenshots/placement.png",
       "./screenshots/activity.png",
-      "./screenshots/member.png",
       "./screenshots/terminal.png"
     ]
   },

@@ -4,9 +4,9 @@
   "plugins": [
     {
       "name": "swarm",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "./",
-      "description": "Run local task teams with /swarm. Track peer messages, shared findings, handoffs and token usage in your terminal.",
+      "description": "Run local teams with /swarm. Apply model profiles, retry failed tasks and inspect attempts, handoffs and token usage.",
       "homepage": "https://github.com/Ti-webdev/bb-plugin-swarm#oh-my-pi-omp",
       "license": "MIT",
       "category": "development",

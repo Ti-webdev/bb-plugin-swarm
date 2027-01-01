@@ -4,7 +4,14 @@ Run a small team from one thread or terminal. Give each worker a separate questi
 
 For example, ask two agents to trace the client and server sides of a duplicate checkout. They can share findings on a board and pass both reports to a third agent for verification. For a small edit in one file, use a single agent instead.
 
-![Swarm interaction map and team metrics in BB](screenshots/overview.png)
+![Interaction map and team metrics from a worker thread in BB](screenshots/overview.png)
+
+## What's new in 0.4.0
+
+- Set worker models and retry limits for BB or a single project, or keep the automatic defaults. Export a model profile for OMP.
+- In the OMP terminal, type `/swarm` followed by a space for command and strategy suggestions. Press Tab to complete a choice. After a strategy, type `+` to see compatible options.
+- See each worker’s current attempt in BB and OMP. The BB graph uses higher-contrast arrows and moves counts away from labels and arrowheads. On crowded paths the count is still available in the arrow tooltip.
+- Recover failed tasks without repeating successful work. A confirmed BB retry can correct a stale status in saved history.
 
 ## BB
 
@@ -22,7 +29,7 @@ Open **Swarm** in the thread panel or ask the agent to use Swarm. For example:
 
 - **Auto** lets the coordinator choose the strategy and team size. It can stay solo. **Parallel** splits independent work. **Handoff** runs assignments in order. **Board** shares findings. **Debate** keeps positions separate until a judge compares them. This is a coordination rule, not a security boundary.
 - **Independent check** adds a final reviewer. If a prerequisite fails or is cancelled, later stages are skipped.
-- Workers start without a placement prompt and inherit the coordinator's machine, folder, provider, model and permissions. They see the same uncommitted edits. Give each file one writer.
+- Workers start without a placement prompt and inherit the coordinator's machine, folder and permissions. By default they also use its model. They see the same uncommitted edits. Give each file one writer.
 - Select **Review assignments before launch** for a single run to change placement. **Manual** maps each role to a destination. **Auto** in this form cycles through the destinations you select. It does not select by cost or load. Workers cannot exceed the coordinator's permissions. BB can still require approval for individual actions.
 - A project folder on another machine can contain different code. A new worktree starts from the default base, without local edits. Swarm passes reports, not patches. It does not synchronize files or merge branches.
 
@@ -34,7 +41,15 @@ Select a node to filter the activity log, expand a worker to read its report, or
 
 In a BB worker thread, **Swarm** shows only the run that worker joined. The panel updates automatically while the run is active and shows the final report while the run remains in the coordinator’s history. **This thread** marks the worker. Use **Open Lead** for team controls and the coordinator’s history, including native OMP runs when using ACP.
 
-![Team dashboard in a worker thread with the Open Lead button](screenshots/member.png)
+### Worker models and retries
+
+![Project model rules and retry limits in BB](screenshots/settings.png)
+
+In the plugin's settings, save a BB default or override the entire profile for one project. Choose **Same as Lead**, one **Fixed model**, a **Model pool**, **By role**, or **Lead chooses** from your list. For example, pin Review to a specific model and assign Research, Implementation and General to the pool. Verify and Judge always use the review role. Round robin starts at the first model each run. The quota option prefers known positive percentages, rotates on ties or missing data, and excludes known zero. A provider or Account Pooler chooses the account, not Swarm. Quotas are estimates at launch, not prices or spending caps. Strict mode stops rather than replacing a missing assignment. A one-time placement review overrides the model rules, not the retry limit.
+
+Lead decides separately after each recoverable error. Choose **Off**, limit extra attempts per worker, or leave the count unlimited. Retries can cost money and repeat side effects. BB retries the failed turn in the same child thread. The panel also tracks a matching BB Retry on the latest run, even with Swarm retries off. A successful recovery can release skipped stages. Stopping the team or starting another one closes recovery. A provider's internal retries are separate.
+
+On startup, Swarm checks older failed workers for a completed BB Retry of the same request. It keeps the initial error in Activity, restores the confirmed report and token total, and never starts work from a historical run.
 
 ## Oh My Pi (OMP)
 
@@ -47,7 +62,7 @@ omp plugin install swarm@ti-webdev
 
 To update a marketplace installation, run `omp plugin marketplace update ti-webdev` followed by `omp plugin upgrade swarm@ti-webdev`.
 
-If you installed directly from GitHub, use the tagged package instead: `omp plugin install 'github:Ti-webdev/bb-plugin-swarm#v0.3.0'`. Do not install the same extension from both sources in one profile.
+If you installed directly from GitHub, use the tagged package instead: `omp plugin install 'github:Ti-webdev/bb-plugin-swarm#v0.4.0'`. Do not install the same extension from both sources in one profile.
 
 ```text
 /swarm parallel +board +verify Trace duplicate checkout requests without editing files
@@ -59,9 +74,13 @@ If you installed directly from GitHub, use the tagged package instead: `omp plug
 
 Native workers run on the OMP host, not across BB machines. The coordinator dispatches each wave through `task`. Peer messaging uses OMP's `agent://` channel and depends on the worker's tools. Run `/swarm status` for a text summary and recent activity. Use one runtime per team. Installing the BB plugin alone does not install the OMP extension.
 
+Without a profile the native task tool chooses models as usual. To transfer saved rules, use **Copy OMP profile** and save the JSON as `swarm-models.json` in your trusted OMP agent directory, or supply `--swarm-profile` with an absolute path. Non-OMP providers need an explicit OMP model ID. Model overrides require `task.perCallModel: on` and OMP grants. Service tiers and accounts are not transferred. A retry runs a new task with the same brief and restrictions in the same session. Swarm cannot retry isolated OMP tasks or reconstruct the original task after a restart.
+
+Reading OMP usage is opt-in per destination profile and is reset on copy/import. It runs the installed OMP CLI on the coordinator's machine and may query configured providers. Use only when the CLI uses the same profile. Ambiguous accounts, missing or stale usage and unavailable sources are treated as unknown. Swarm keeps only the selected model's percentage, not raw usage reports.
+
 ![Native OMP status, handoffs and messages](screenshots/terminal.png)
 
-Screenshots use example data. The BB panels were captured in the SDK test host. The terminal shows OMP's output for a saved demo session.
+Screenshots use example data. The BB panels were captured in the SDK test host. The terminal shows the output of `/swarm status` in OMP for a saved demo session.
 
 ## Data and costs
 

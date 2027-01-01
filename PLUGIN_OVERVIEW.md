@@ -1,15 +1,15 @@
-## Follow the work in one thread
+## Follow the work from any team thread
 
-Open **Swarm** and [describe the task](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/launch.png). Run independent tasks in parallel, pass reports to the next stage, or compare competing explanations with a judge. Add a shared board for discoveries or a final reviewer to check the combined result.
+Ask Swarm to trace a problem in parallel, pass reports to the next stage or compare independent explanations. Select an agent on the interaction map to filter messages and handoffs. Open a worker’s report for tables, code and links. **Open Lead** takes you from a worker to the coordinator’s controls and history.
 
-Select an agent on the [map](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/overview.png) to see its messages and handoffs. The [activity log](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/activity.png) displays tables, code and links using BB’s chat Markdown. It uses longer saved reports when available.
+## Choose models and recover failed tasks
 
-Each [worker thread](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/member.png) shows its own run as it progresses. Select **Open Lead** for team controls and the coordinator’s last eight runs.
+By default, BB starts workers on the coordinator’s model without asking. In **Worker models and retries**, choose one model, rotate through a pool, assign by role or let Lead choose from your list. Save rules for BB or override them for one project. Quota estimates can guide selection, but Swarm does not select accounts.
+
+Lead decides whether to retry a failed worker. Limit extra attempts or disable them. The dashboard tracks matching BB retries and keeps the original error in Activity. A retry can repeat edits or other side effects.
 
 ## Before you start
 
-Workers inherit the thread’s workspace, model and permissions. They can overwrite each other’s edits. Choose **[Review assignments before launch](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/placement.png)** to change machines or models. Briefs and reports can reach those machines and providers. Files do not sync.
+Use BB 0.52 or later with a connected workspace and a configured provider. Workers share the folder by default. **Review assignments before launch** lets you change machines and models. Files do not sync. Prompts, code and reports can reach the selected machines and providers. Each worker, reviewer or retry can incur charges. The token budget is not a billing cap.
 
-Use BB 0.52 or later with a connected workspace and a configured provider. Each worker and reviewer can incur model charges. The token budget checks usage between stages, not spending.
-
-For [terminal teams](https://github.com/Ti-webdev/bb-plugin-swarm/blob/v0.3.0/screenshots/terminal.png), install [Swarm for Oh My Pi](https://github.com/Ti-webdev/bb-plugin-swarm#oh-my-pi-omp) separately from the author’s OMP marketplace. Native OMP workers run locally without BB.
+For local terminal teams, install [Swarm for Oh My Pi](https://github.com/Ti-webdev/bb-plugin-swarm#oh-my-pi-omp) separately. OMP controls model grants. Optional OMP quota checks run its CLI and may query configured providers.
